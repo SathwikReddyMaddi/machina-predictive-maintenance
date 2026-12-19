@@ -1,0 +1,15 @@
+.venv/
+.deps/
+*.log
+/*.png
+.env*
+data/
+*.zip
+artifacts/
+__pycache__/
+*.db
+instance/
+node_modules/
+dist/
+.*cache/
+test-results/
