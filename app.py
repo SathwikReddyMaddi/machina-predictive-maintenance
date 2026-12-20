@@ -17,9 +17,12 @@ from flask_cors import CORS
 from flask_jwt_extended import (
     JWTManager,
     create_access_token,
+    create_refresh_token,
+    get_jwt,
     get_jwt_identity,
     jwt_required,
     set_access_cookies,
+    set_refresh_cookies,
     unset_jwt_cookies,
 )
 from flask_limiter import Limiter
@@ -160,9 +163,22 @@ def auth(mode):
                 abort(401)
         else:
             abort(404)
+    return issue_session(user)
+
+
+def issue_session(user):
     from flask import jsonify
 
     res = jsonify(ok=True)
+    if user.role != "viewer":
+        set_refresh_cookies(
+            res,
+            create_refresh_token(
+                identity=str(user.id), additional_claims={"epoch": user.epoch}
+            ),
+        )
+    else:
+        unset_jwt_cookies(res)
     set_access_cookies(
         res,
         create_access_token(
@@ -172,13 +188,28 @@ def auth(mode):
     return res
 
 
+@api.post("/refresh")
+@jwt_required(refresh=True)
+def refresh():
+    user = me()
+    changed = User.query.filter_by(id=user.id, epoch=get_jwt()["epoch"]).update(
+        {User.epoch: User.epoch + 1}, synchronize_session=False
+    )
+    if not changed:
+        abort(401)
+    db.session.refresh(user)
+    response = issue_session(user)
+    db.session.commit()
+    return response
+
+
 @api.post("/logout")
 @jwt_required()
 def logout():
     from flask import jsonify
 
     if me().role != "viewer":
-        me().epoch += 1
+        User.query.filter_by(id=me().id).update({User.epoch: User.epoch + 1})
         db.session.commit()
     res = jsonify(ok=True)
     unset_jwt_cookies(res)
@@ -301,6 +332,7 @@ def create_app(config=None):
         else "sqlite:///machina.db",
         JWT_SECRET_KEY=os.environ["JWT_SECRET_KEY"] if prod else secrets.token_hex(32),
         JWT_TOKEN_LOCATION=["cookies"],
+        JWT_REFRESH_COOKIE_PATH="/api/refresh",
         JWT_COOKIE_SECURE=prod,
         MAX_CONTENT_LENGTH=500000,
     )

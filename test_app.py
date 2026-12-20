@@ -5,6 +5,29 @@ import app
 from engine import failure, features, health
 
 
+def test_rotation():
+    server = app.create_app({"TESTING": True, "SQLALCHEMY_DATABASE_URI": "sqlite://"})
+    with server.app_context():
+        app.db.create_all()
+    c = server.test_client()
+    assert (
+        c.post(
+            "/api/auth/register",
+            json={"email": "session@example.org", "password": "refresh-test-only"},
+        ).status_code
+        == 200
+    )
+    path = "/api/refresh"
+    old = c.get_cookie("refresh_token_cookie", path=path).value
+    headers = {"X-CSRF-TOKEN": c.get_cookie("csrf_refresh_token").value}
+    assert c.post(path).status_code == 401
+    assert c.post(path, headers=headers).status_code == 200
+    assert c.get_cookie("refresh_token_cookie", path=path).value != old
+    assert c.get("/api/fleet").status_code == 200
+    c.set_cookie("refresh_token_cookie", old, path=path)
+    assert c.post(path, headers=headers).status_code == 401
+
+
 @pytest.mark.parametrize(
     "n,status",
     [

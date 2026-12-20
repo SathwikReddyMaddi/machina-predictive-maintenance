@@ -42,6 +42,29 @@ const api = axios.create({
   xsrfCookieName: "csrf_access_token",
   xsrfHeaderName: "X-CSRF-TOKEN",
 });
+let refreshing;
+api.interceptors.response.use(undefined, async (error) => {
+  const req = error.config;
+  if (
+    error.response?.status !== 401 ||
+    !req ||
+    req.retried ||
+    req.url === "refresh" ||
+    req.url.startsWith("auth/") ||
+    !document.cookie
+      .split("; ")
+      .some((c) => c.startsWith("csrf_refresh_token="))
+  )
+    throw error;
+  req.retried = true;
+  refreshing ??= api
+    .post("refresh", null, { xsrfCookieName: "csrf_refresh_token" })
+    .finally(() => {
+      refreshing = undefined;
+    });
+  await refreshing;
+  return api.request(req);
+});
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const get = async (path) => (await api.get(path)).data;
 const pct = (n) => (100 * n).toFixed(1) + "%";
