@@ -44,7 +44,7 @@ def verify():
             "-l",
             str(root / "server.log"),
             "-o",
-            f"-h 127.0.0.1 -p {port}" + (f" -k '{root}'" if os.name != "nt" else ""),
+            f"-h 127.0.0.1 -p {port}" + (" -k ''" if os.name != "nt" else ""),
             "start",
         ]
         subprocess.run(start, check=True)

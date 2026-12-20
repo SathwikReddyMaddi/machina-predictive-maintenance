@@ -14,3 +14,8 @@
 - Added refresh-cookie rotation and CSRF/replay tests. Rotation and logout revoke older engineer sessions account-wide through an atomic epoch increment. Demo access remains short-lived. Run python -m pytest -q test_app.py.
 - Added verify_postgres.py for a disposable local cluster and ci_fixture.py for isolated CI checkouts only. The latter writes synthetic test data and replaces metrics.json inside the disposable checkout.
 - Ruff passed. PostgreSQL restart and new auth/browser verification pending.
+
+## Verification update
+- 8 Python tests, frontend build, Ruff and Chrome demo via Flask test bridge passed. Session refresh supersedes the earlier pending item.
+- Windows PostgreSQL 18 passed migrations, seeding and restart comparison on the host. The runner now explicitly uses psycopg2. Linux CI uses TCP only to avoid long Unix socket paths.
+- No public deployment yet. Hosting account authentication, artifact staging and managed services remain outstanding.
