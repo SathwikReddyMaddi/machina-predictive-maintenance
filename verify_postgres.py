@@ -44,13 +44,13 @@ def verify():
             "-l",
             str(root / "server.log"),
             "-o",
-            f"-h 127.0.0.1 -p {port}",
+            f"-h 127.0.0.1 -p {port}" + (f" -k '{root}'" if os.name != "nt" else ""),
             "start",
         ]
         subprocess.run(start, check=True)
         try:
             config = {
-                "SQLALCHEMY_DATABASE_URI": f"postgresql://machina:{password}@127.0.0.1:{port}/postgres"
+                "SQLALCHEMY_DATABASE_URI": f"postgresql+psycopg2://machina:{password}@127.0.0.1:{port}/postgres"
             }
             app = create_app(config)
             for command in (["db", "upgrade"], ["seed"]):

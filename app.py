@@ -328,6 +328,8 @@ def create_app(config=None):
     prod = os.getenv("MACHINA_ENV") == "production"
     app.config.update(
         SQLALCHEMY_DATABASE_URI=os.environ["DATABASE_URL"]
+        .replace("postgresql://", "postgresql+psycopg2://", 1)
+        .replace("postgres://", "postgresql+psycopg2://", 1)
         if prod
         else "sqlite:///machina.db",
         JWT_SECRET_KEY=os.environ["JWT_SECRET_KEY"] if prod else secrets.token_hex(32),

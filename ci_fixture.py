@@ -42,7 +42,15 @@ def main():
     )
     target.parent.mkdir(parents=True, exist_ok=True)
     Path("data").mkdir(exist_ok=True)
-    np.save("data/train.npy", rows)
+    groups = []
+    for unit in [1, *range(81, 87)]:
+        copy = rows.copy()
+        if unit != 1:
+            copy = np.vstack([copy, copy])
+            copy[:, 1] = np.arange(1, len(copy) + 1)
+        copy[:, 0] = unit
+        groups.append(copy)
+    np.save("data/train.npy", np.vstack(groups))
     joblib.dump(bundle, target)
     Path("metrics.json").write_text(
         json.dumps({"sha256": hashlib.sha256(target.read_bytes()).hexdigest()})
